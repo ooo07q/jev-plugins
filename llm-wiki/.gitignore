@@ -1,0 +1,4 @@
+.obsidian/workspace*.json
+.obsidian/plugins/*/main.js
+.DS_Store
+__pycache__/

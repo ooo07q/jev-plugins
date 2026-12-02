@@ -1,0 +1,19 @@
+{
+  "name": "claude-tools",
+  "owner": {
+    "name": "ooo07q"
+  },
+  "description": "Jev-powered Claude Code plugins that pick the model and keep unneeded tools out of the context, plus an LLM Wiki template for Obsidian.",
+  "plugins": [
+    {
+      "name": "model-auto-switch",
+      "source": "./plugins/model-auto-switch",
+      "description": "Jev judges each prompt; Claude switches model or effort to fit it."
+    },
+    {
+      "name": "jev-tools-filter",
+      "source": "./plugins/jev-tools-filter",
+      "description": "Jev keeps the skills and tool servers a request does not need out of the context."
+    }
+  ]
+}

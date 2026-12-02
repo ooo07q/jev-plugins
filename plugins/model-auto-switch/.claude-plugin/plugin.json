@@ -1,0 +1,1 @@
+{ "name": "model-auto-switch", "version": "0.1.0", "description": "Before each prompt, TypeSafe's Jev judges how hard it is; Claude then switches model (via a subagent) or effort.", "author": { "name": "ooo07q" }, "license": "MIT" }

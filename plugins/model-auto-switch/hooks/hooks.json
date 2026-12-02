@@ -1,0 +1,1 @@
+{ "hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "JEV_SKILL_PREFIX=model-auto-switch: python3 \"${CLAUDE_PLUGIN_ROOT}/skills/model-auto-switch/scripts/route.py\" --hook", "timeout": 15 } ] } ] } }
