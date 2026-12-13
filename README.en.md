@@ -1,4 +1,4 @@
-# claude-tools
+# tools
 
 [中文](README.md)
 
@@ -16,7 +16,7 @@ Jev is [TypeSafe](https://typesafe.ai)'s judgment model. Put the key in `TYPESAF
 In Claude Code:
 
 ```
-/plugin marketplace add ooo07q/claude-tools
+/plugin marketplace add ooo07q/tools
 /plugin install model-auto-switch@claude-tools
 /plugin install jev-tools-filter@claude-tools
 ```

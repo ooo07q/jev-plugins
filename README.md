@@ -1,4 +1,4 @@
-# claude-tools
+# tools
 
 [English](README.en.md)
 
@@ -16,7 +16,7 @@ Jev 是 [TypeSafe](https://typesafe.ai) 的判斷模型。金鑰放在環境變�
 在 Claude Code 裡輸入：
 
 ```
-/plugin marketplace add ooo07q/claude-tools
+/plugin marketplace add ooo07q/tools
 /plugin install model-auto-switch@claude-tools
 /plugin install jev-tools-filter@claude-tools
 ```
