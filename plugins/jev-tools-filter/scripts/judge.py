@@ -9,10 +9,12 @@ import concurrent.futures, json, os, re, ssl, sys, time, urllib.error, urllib.re
 
 URL, MODEL = "https://api.typesafe.ai/v1/systemone", "jev-latest"
 KEY_FILE = os.path.expanduser("~/.config/typesafe/api_key")
-TIMEOUT_S = 6
+TIMEOUT_S = 3.5
 REQUEST_CHARS, RECENT, RECENT_CHARS, REPLY_CHARS, PROJECT_CHARS = 12_000, 2, 1_500, 1_500, 800
 ITEM_CHARS = 700          # of a description: what it is and when to use it come first
-SHORTLIST = 5             # re-asked after the Choice
+FLOOR = 0.01              # re-asked after the Choice: every option Jev gives a real chance, however many that is (a quarter of the top
+                          # one was tried 2026-12-08: the Choice is peaked, tdd 0.09, code-review 0.02 and pr 0.01 under a 0.47, and three needed were lost)
+COMPARE_BY = 2.5          # seconds already spent after which the comparison is left out (the hook waits 4 in all, 2026-12-10)
 BATCH = 40                # items per request (a request holds 64k tokens)
 
 SECRETS = [
@@ -138,7 +140,7 @@ def shorten(t, n):
 
 
 def build_state_own(d):
-    s = {"request": redact(shorten(d["request"], REQUEST_CHARS))}
+    s = {"request": redact(cut(d["request"], REQUEST_CHARS))}
     recent = [redact(cut(x, RECENT_CHARS)) for x in (d.get("recent") or [])[-RECENT:] if x.strip()]
     if recent:
         s["recent_requests"] = recent
@@ -187,7 +189,15 @@ def context():
 
 
 def ask(state, questions):
-    req = urllib.request.Request(URL, data=json.dumps({"model": MODEL, "state": state, "questions": questions}).encode(),
+    test = os.environ.get("JEV_TOOLS_FILTER_TEST", "")   # tests only (2026-12-10): "down" fails at once, "slow" outlasts the hook's 4 s; nothing is sent
+    if test.startswith("/"):                             # a path: down while that file exists (one turn of a running session)
+        test = "down" if os.path.exists(test) else ""
+    if test == "down":
+        raise RuntimeError("Jev test: down")
+    if test == "slow":
+        time.sleep(10)
+        raise RuntimeError("Jev test: slow")
+    req =urllib.request.Request(URL, data=json.dumps({"model": MODEL, "state": state, "questions": questions}).encode(),
                                  headers={"Authorization": "Bearer " + api_key(), "Content-Type": "application/json"})
     err = None
     for attempt in range(2):
@@ -210,7 +220,7 @@ def brief(t):
     m = re.match(r"^(.{20,200}?[.。!?！？])(\s|$)", one)
     first = m.group(1) if m else one[:200]
     w = re.search(r"((Use (this|it|when|whenever)|Also use when|Triggers? on|Make sure to use|[-–] When )[^.。]{10,260}[.。]?)", t)
-    return first
+    return first + (" " + w.group(1).lstrip("-– ").strip() if w and w.group(1) not in first else "")
 
 
 def pick(d):
@@ -226,15 +236,57 @@ def pick(d):
         "criteria": opts}})
     pr = got["answers"]["pick"].get("probabilities", {})
     tokens = (got.get("usage") or {}).get("input_tokens", 0)
-    # a Choice splits its probability when two are needed: the top few are re-asked one by one, as in the cookbook's second call
-    top = [x for x in sorted(items, key=lambda x: -float(pr.get(x["id"], 0)))[:SHORTLIST] if float(pr.get(x["id"], 0)) >= 0.01]
+    # a Choice splits its probability when several are needed: every option close to the top one is re-asked on its own,
+    # as in the cookbook's second call; how many depends on the request, not on a fixed number
+    ranked = sorted(items, key=lambda x: -float(pr.get(x["id"], 0)))
+    top = [x for x in ranked if float(pr.get(x["id"], 0)) >= FLOOR]   # no count cap: relevance alone decides (the user, 2026-12-09)
     scores = {x["id"]: 0.0 for x in items}
     if top:
         got2 = ask(state, {"i%d" % n: question(x) for n, x in enumerate(top)})
         for n, x in enumerate(top):
             scores[x["id"]] = round(float(got2["answers"]["i%d" % n]["noul"]), 3)
         tokens += (got2.get("usage") or {}).get("input_tokens", 0)
-    return {"scores": scores, "tokens": tokens + EXTRA[0], "ms": int((time.time() - t0) * 1000), "pick": {k: round(float(v), 3) for k, v in pr.items()}}
+    out = {"pick": {k: round(float(v), 3) for k, v in pr.items()}, "shortlist": len(top)}
+    passed = [x for x in top if scores[x["id"]] >= PASS and x["id"].startswith("skill:")]   # skills only: a tool is not their rival
+    # the comparison is a refinement: slow or failing, it is skipped (all that passed stay), so it never costs the whole verdict
+    if len(passed) >= 2 and time.time() - t0 < COMPARE_BY:
+        try:
+            kept, tok3, win = compare(state, passed)
+            out["before"] = {x["id"]: scores[x["id"]] for x in passed}
+            for x in passed:
+                if x["id"] not in kept:
+                    scores[x["id"]] = min(scores[x["id"]], LOSER)   # a one-line hint, not hidden: the comparison was wrong 2 of 31 times on real prompts (2026-12-09)
+            tokens += tok3
+            out["compare"] = win
+        except Exception as e:
+            out["compare"] = "skipped: " + str(e)[:60]
+    out.update({"scores": scores, "tokens": tokens + EXTRA[0], "ms": int((time.time() - t0) * 1000),
+                "briefs": {x["id"]: brief(x["text"]) for x in items if scores[x["id"]] >= PASS}})
+    return out
+
+
+PASS = 0.2                # what the hook shows at all (hooks/register.ts SKILL_AT); a one-line hint below FULL_AT there
+LOSER = 0.45              # what the comparison leaves a skill it did not keep: under FULL_AT (0.5), so the hook shows one line
+
+
+def compare(state, passed):
+    """Several passed: when they do the same kind of work, Jev picks the one that fits best; when they do different
+    parts of the work, all stay. Returns the ids kept, the tokens, and what Jev chose."""
+    opts = {"several": "They do different parts of this work: more than one of them is needed."}
+    for x in passed:
+        opts[x["id"]] = brief(x["text"])
+    got = ask(state, {"fit": {"type": "choice",
+        "instructions": "Each option is a capability the assistant could use for `request` (the work in `recent_requests` "
+                        "and `last_reply` when it only continues them). Which one fits this work best? Choose `several` "
+                        "only when the work has parts that need different ones; two that do the same kind of work are not several.",
+        "criteria": opts}})
+    pr = {k: float(v) for k, v in got["answers"]["fit"].get("probabilities", {}).items()}
+    tok = (got.get("usage") or {}).get("input_tokens", 0)
+    ids = [x["id"] for x in passed]
+    win = max(ids, key=lambda i: pr.get(i, 0))
+    if pr.get("several", 0) >= pr.get(win, 0):
+        return set(ids), tok, "several"
+    return {i for i in ids if pr.get(i, 0) >= pr[win] / 2}, tok, win
 
 
 def judge(d):
@@ -263,5 +315,14 @@ if __name__ == "__main__":
                                     "asked": len(d["items"]), "needed": [i["id"] for i in d["items"] if out["scores"][i["id"]] >= i.get("at", 0.2)],
                                     "tokens": out["tokens"], "ms": out["ms"]}) + "\n")
         print(json.dumps(out))
-    except Exception as e:                       # no answer is never "not needed": the caller then hides nothing
+    except Exception as e:                       # no answer: the caller changes nothing this turn and asks again next prompt
         print(json.dumps({"error": str(e)[:200]}))
+        try:                                     # failures are logged too (2026-12-10): one line, the error's kind, no conversation
+            if os.environ.get("JEV_TOOLS_FILTER_LOG") != "off":
+                home = os.path.expanduser("~/.claude/jev-tools-filter")
+                os.makedirs(home, exist_ok=True)
+                with open(home + "/log.jsonl", "a") as f:
+                    f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "for": (sys.argv + ["", ""])[1], "session": (sys.argv + ["", "", ""])[2],
+                                        "error": str(e)[:80]}) + "\n")
+        except Exception:
+            pass

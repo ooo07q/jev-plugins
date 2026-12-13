@@ -1,6 +1,6 @@
 {
  "name": "jev-tools-filter",
- "version": "0.1.0",
+ "version": "0.2.12",
  "description": "Jev keeps the tools this session does not need out of the context; every one stays callable by name.",
  "author": {
   "name": "ooo07q"

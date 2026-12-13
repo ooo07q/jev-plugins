@@ -11,9 +11,15 @@ Design rules (TypeSafe agent skill, docs.typesafe.ai):
 JEV_MODEL = "jev-latest"
 API_URL = "https://api.typesafe.ai/v1/systemone"
 
-MODELS = ["haiku", "sonnet", "opus"]          # cheapest first
+MODELS = ["haiku", "sonnet", "opus", "fable"]  # cheapest first
 EFFORTS = ["low", "medium", "high"]
 DEFAULT = ("opus", "medium")                  # the user's default; also the no-verdict answer
+# The rows never pick a model above this one by difficulty, risk or "best": fable has
+# one row of its own (an open problem that also needs analytical thinking) and one
+# effort. Measured 2026-12-03 on 8 hard cases x 3: fable high scored the same as fable
+# medium (99.4) for 36% more output, so the rows only ever choose medium for it.
+TOP_BY_DIFFICULTY = "opus"
+FABLE_EFFORT = "medium"
 
 # A Score answer reads as the lowest level covering this much of Jev's
 # probability: settled answers read as their top level, unsure ones read
@@ -30,12 +36,19 @@ RECENT_CHARS = 2_000
 LAST_REPLY_CHARS = 1_500
 PROJECT_CHARS = 1_500
 MAX_FILES = 8
+# The verbatim conversation file a fable subagent reads when the work leans on this session.
+EXCERPT_TAIL_BYTES = 40_000_000   # how far back in the transcript to look
+EXCERPT_CHARS = 40_000            # whole file; the newest turns are kept
+EXCERPT_USER_CHARS = 6_000        # one message of the person's
+EXCERPT_REPLY_CHARS = 4_000       # the end of one reply
+EXCERPT_SUMMARY_CHARS = 20_000    # a compaction summary
 
 # --- cost comparison: delegate to a cheaper model, or stay in this session? ---
 # $ per million tokens (claude-api skill, cached 2026-10-06). Cache write is not in
 # that table: Claude Code uses the 1-hour cache, assumed 2x input. Haiku cache read
 # is not listed either: assumed 0.1x input like the others.
 PRICES = {  # input, output, cache_write, cache_read
+    "fable":  (8.00, 40.00, 16.00, 0.20),   # Fable 5.2, claude-api skill 2026-12-03
     "opus":   (4.00, 20.00, 8.00, 0.20),
     "sonnet": (2.00, 10.00, 4.00, 0.20),
     "haiku":  (0.10,  0.50, 0.20, 0.01),
@@ -131,8 +144,9 @@ def build_questions():
                          "a one-liner, or says not to spend much effort or tokens.",
                 "unstated": "The person says nothing about speed, care, or how capable "
                             "a model should do it.",
-                "best": "The person asks for the best, most thorough or most careful "
-                        "work, the strongest model, or to take all the time needed.",
+                "best": "The person asks for the best, most thorough, strict or careful "
+                        "work ('嚴格', '仔細', '徹底', '認真', '嚴謹'), the strongest model, or "
+                        "to take all the time needed.",
             },
         },
         "model_requested": {
@@ -144,6 +158,7 @@ def build_questions():
                 "haiku": "The person asks for Haiku to do this work.",
                 "sonnet": "The person asks for Sonnet to do this work.",
                 "opus": "The person asks for Opus to do this work.",
+                "fable": "The person asks for Fable to do this work.",
             },
         },
         "effort_requested": {
@@ -152,12 +167,17 @@ def build_questions():
             "criteria": {
                 "none": "No effort or thinking level is named. Words about speed or "
                         "length alone ('quick', 'fast', 'briefly', '快速', '簡短') are not "
-                        "an effort level.",
+                        "an effort level. Words asking for care or rigour ('strict', "
+                        "'careful', 'thorough', 'serious', 'rigorous', '嚴格', '仔細', "
+                        "'徹底', '認真', '嚴謹') only ask for careful work; they name no "
+                        "thinking level either, whatever verb follows them ('嚴格審查', "
+                        "'仔細檢查', '認真想一下').",
                 "low": "The person explicitly asks for low effort or to think less, in "
                        "those terms ('low effort', 'don't think much', '少想一點').",
                 "medium": "The person asks for medium effort.",
-                "high": "The person asks for high or max effort, ultrathink, or to think "
-                        "deeply before answering.",
+                "high": "The person names a high amount of effort or thinking itself: "
+                        "high or max effort, ultrathink, or to think deeply or longer before "
+                        "answering ('high effort', '深入思考', '想久一點').",
             },
         },
         "security": {
@@ -203,6 +223,25 @@ def build_questions():
                 "Long work: dozens of tool steps or files, many rounds of edits and checks, "
                 "or output of tens of thousands of words.",
             ],
+        },
+        "open_problem": {
+            "type": "noul",
+            "instructions": "Is `request` an open problem: one where what a good result "
+                            "is has to be worked out as part of the work?",
+            "criteria": {
+                "true": "The goal, or the standard a good answer is held to, is itself "
+                        "unsettled: an abstract or conceptual question with no agreed "
+                        "answer, a direction, strategy or design to find with neither a "
+                        "specification nor named options given, or a vague "
+                        "dissatisfaction to diagnose ('something feels wrong and I "
+                        "can't say what').",
+                "false": "A finished, correct result can be recognised when it is "
+                         "reached, however hard or long the work: a failing test to fix, "
+                         "a feature with stated behaviour, a stated claim to prove, a "
+                         "text to write, rewrite or summarise to a given brief, a factual "
+                         "question, a setting to change, a choice between named options "
+                         "with their trade-offs weighed, or a comparison on given criteria.",
+            },
         },
         "ambiguity": {
             "type": "noul",

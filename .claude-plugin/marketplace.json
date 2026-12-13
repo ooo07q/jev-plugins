@@ -3,7 +3,7 @@
   "owner": {
     "name": "ooo07q"
   },
-  "description": "Jev-powered Claude Code plugins that pick the model and keep unneeded tools out of the context, plus an LLM Wiki template for Obsidian.",
+  "description": "Jev-powered Claude Code plugins that pick the model and keep unneeded tools out of the context.",
   "plugins": [
     {
       "name": "model-auto-switch",

@@ -2,6 +2,37 @@
 
 格式依照 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依照 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [0.2.0] - 2026-12-14
+
+### model-auto-switch 0.2.0
+
+#### 新增
+- fable 等級：沒有標準答案的開放問題交給 fable，深度固定 medium。只有同時講出 fable 和 high effort 才會用 high。
+- 第 12 個問題 `open_problem`，判斷目標本身是否還沒定。
+- 「不顯示訊息」改看目前對話用的模型：同一個模型、深度 medium 就不出聲，不再固定以 opus／medium 為準。
+- 需要目前對話內容的工作留在原地，該用更強的模型時改用 high 深度。
+
+### jev-tools-filter 0.2.12
+
+#### 新增
+- 三種顯示方式：完整說明、一行提示、只留名字，依 Jev 的分數決定。
+- 兩個以上技能都符合時，多問 Jev 一次哪個最合適，或是它們各做不同部分。
+- `hooks/register.ts` 的 `HOLD` 清單：列在裡面的工具伺服器平常不啟動，Jev 判斷需要、或叫到對應技能時才連上。
+- `JEV_TOOLS_FILTER_TEST` 環境變數，不動金鑰就能模擬 Jev 失敗。
+
+#### 變更
+- 第一步的候選名單不再限定 5 個，Jev 給到 1% 以上的都進下一步。
+- Jev 沒回應時，這一句維持原狀，下一句照常判斷。以前一次失敗會把所有收起來的東西放回來，之後整個對話都不再收。
+- 失敗會寫進記錄檔（`{"error"}`）。
+
+### experts
+
+#### 新增
+- researcher、reviewer、writer 三個子代理，和讓 researcher、reviewer 只能讀的 `read_only_bash.py`。不是外掛，複製到 `~/.claude` 使用。
+
+### 移除
+- llm-wiki 範本。
+
 ## [0.1.0] - 2026-12-03
 
 ### 新增
@@ -9,4 +40,5 @@
 - jev-tools-filter：Jev 判斷每句話用得到的技能和工具，其餘收起來。讀對話紀錄、兩步判斷；不分長短，訊息都先精簡再送。
 - llm-wiki 範本：四個指令、`CLAUDE.md`、`wiki.py`、`jev.py`、頁面範本。文章資料夾可用 `raw/essays/` 或 `raw/作品/`；概念頁的中文名稱檢查跟著 `CLAUDE.md` 的規則開關。
 
+[0.2.0]: https://github.com/ooo07q/claude-tools/releases/tag/v0.2.0
 [0.1.0]: https://github.com/ooo07q/claude-tools/releases/tag/v0.1.0
