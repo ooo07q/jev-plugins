@@ -1,4 +1,4 @@
-# tools
+# jev-plugins
 
 [中文](README.md)
 
@@ -16,12 +16,12 @@ Jev is [TypeSafe](https://typesafe.ai)'s judgment model. Put the key in `TYPESAF
 In Claude Code:
 
 ```
-/plugin marketplace add ooo07q/tools
-/plugin install model-auto-switch@tools
-/plugin install jev-tools-filter@tools
+/plugin marketplace add ooo07q/jev-plugins
+/plugin install model-auto-switch@jev-plugins
+/plugin install jev-tools-filter@jev-plugins
 ```
 
-Install only what you need; it takes effect in the next new session. Already installed? Run `/plugin marketplace update tools` first, then update the plugins.
+Install only what you need; it takes effect in the next new session. Already installed? Run `/plugin marketplace update jev-plugins` first, then update the plugins.
 
 ## model-auto-switch
 
@@ -56,6 +56,8 @@ Measured on the author's setup (about 60 skills; yours will differ):
 - A 4-prompt conversation: 0.13–0.15 USD instead of 0.26.
 - 31 test prompts: all 17 needed skills found.
 - Jev: about 9,000 tokens and about 1 s a prompt.
+
+A large tool server you rarely use can go in `~/.claude/jev-tools-filter/hold.json`: it is not started until Jev judges a prompt needs it. The format is at the top of `hooks/register.ts`.
 
 Turn it off: `touch ~/.claude/jev-tools-filter/off` (from the next session on). Details in [SKILL.md](plugins/jev-tools-filter/skills/jev-tools-filter/SKILL.md).
 

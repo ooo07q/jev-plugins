@@ -7,15 +7,12 @@ const SKILL_AT = 0.2 // below this Jev leans to "not used": the name only
 const FULL_AT = 0.5 // from here Jev leans to "used": the whole description; in between, its first sentence and when to use it
 const SERVER_AT = 0.2
 const SERVER_TOOLS = 20 // a smaller server's names cost less than a wrong guess
-// A server kept off until a request needs it: no process, no tool names, no instructions (the user, 2026-12-10: rea
-// stays installed, Jev decides). Jev reads `text` with each prompt and each subagent's task, at SERVER_AT; calling one
-// of `skills` or searching for the server's tools connects it too. Once connected it stays for the session.
-const HOLD: Record<string, { text: string; skills: string[] }> = {
-  rea: {
-    text: 'Tool server "rea" (about 270 tools): reverse engineering of compiled or packaged software: native binaries (Mach-O, ELF, PE), decompiling and disassembly, managed code (.NET, Java, Android APK), Electron and JavaScript bundles, firmware, browser pages and running processes (Frida, gdb). Use when the request asks to inspect, decompile, trace or explain a shipped program, app bundle, binary or firmware; not for reading ordinary source code.',
-    skills: ['reverse-engineer-anything'],
-  },
-}
+// A server kept off until a request needs it: no process, no tool names, no instructions. Jev reads `text` with each
+// prompt and each subagent's task, at SERVER_AT; calling one of `skills` or searching for the server's tools connects it
+// too. Once connected it stays for the session. Empty here: each machine lists its own servers in
+// ~/.claude/jev-tools-filter/hold.json, e.g. {"my-server": {"text": "Tool server \"my-server\": what it does, when to
+// use it.", "skills": ["my-skill"]}}. Read once a process, before any server is held.
+const HOLD: Record<string, { text: string; skills: string[] }> = {}
 
 type Item = { id: string; text: string; show: string; at: number }
 type Pool = { hidden: Item[]; hinted: string[]; wanted: string[]; request: string; recent: string[]; reply: string; off: boolean }
@@ -23,8 +20,8 @@ type Verdict = { scores: Record<string, number>; briefs: Record<string, string> 
 
 const pool: Pool = { hidden: [], hinted: [], wanted: [], request: '', recent: [], reply: '', off: false }
 let loading: Promise<void> | undefined
-// Jev failed this turn: it is not asked again until the next prompt, and nothing hidden comes back (the user, 2026-12-10:
-// 「這次失敗，這次先照舊，下次再判斷」; until 0.2.10 one failure revealed all 63 hidden items and the session never hid again)
+// Jev failed this turn: it is not asked again until the next prompt, and nothing hidden comes back (until 0.2.10 one
+// failure revealed every hidden item and the session never hid again)
 let turn = 0
 let down = -1
 const answers = new Map<string, string>() // a listing asked about twice gets the same words twice
@@ -53,6 +50,10 @@ async function save($: any): Promise<void> {
 }
 
 async function load($: any): Promise<void> {
+  try {
+    const hold = JSON.parse(await $.fs.read(`${await home($)}/hold.json`))
+    for (const [s, h] of Object.entries<any>(hold)) if (typeof h?.text === 'string' && Array.isArray(h.skills)) HOLD[s] = { text: h.text, skills: h.skills.filter((n: unknown) => typeof n === 'string') }
+  } catch {}
   try {
     const was = JSON.parse(await $.fs.read(`${await home($)}/sessions/${await $.session.id()}.json`))
     pool.hidden = was.hidden
@@ -94,7 +95,7 @@ async function judge($: any, items: Item[], where: string, request = pool.reques
   if (pool.off || !request || items.length === 0 || down === turn) return undefined
   try {
     const ran = await $.process.run([await python($), `${$.plugin.root}/scripts/judge.py`, where, await $.session.id()], {
-      timeoutMs: 4000, // up to three Jev requests (the Choice, the yes/no, the comparison); 4 s a wait, 8 s at most before the first reply (the user, 2026-12-10: was 12, 24 s when Jev hung; real calls: median 1 s, slowest seen 2.8 s)
+      timeoutMs: 4000, // up to three Jev requests (the Choice, the yes/no, the comparison); 4 s a wait, 8 s at most before the first reply (real calls: median 1 s, slowest seen 2.8 s)
       stdin: JSON.stringify({ request, recent: pool.recent, reply: pool.reply, cwd: await $.session.cwd(), items: items.map(i => ({ id: i.id, text: i.text, at: i.at })) }),
     })
     const got = JSON.parse(ran.stdout)
@@ -167,7 +168,7 @@ async function listing($: any, text: string, agent: boolean): Promise<string> {
 }
 
 // Jev's server scores for the request at hand. The tool list and the instructions block arrive in either order, so both
-// read one verdict (2026-12-10: rea's instructions stayed whole while its tool names were one line).
+// read one verdict (a held server's instructions once stayed whole while its tool names were one line).
 const serverScores = new Map<string, number>()
 async function scoreServers($: any, items: Item[]): Promise<Verdict | undefined> {
   const key = (i: Item) => `${pool.request}\n${i.id}`
@@ -279,6 +280,7 @@ export const register: Register = on => {
   // A held server is never dialed at the start; $.mcp.connect (this mod's own call) lets it through.
   on('mcp.connect', async ($, e, next) => {
     const server = e.server.split(':').pop()!
+    await loaded($)
     if (next.origin.plugin !== 'engine' || !(server in HOLD)) return next(e)
     const hold = await (async () => !(await isOff($)) && (await loaded($), !pool.wanted.includes(server)))().catch(() => false)
     if (!hold) return next(e)
@@ -287,6 +289,7 @@ export const register: Register = on => {
 
   // A subagent's task is judged on its own: a held server it needs is connected before it starts.
   on('agent.spawn', async ($, e, next) => {
+    await loaded($)
     const ask = held()
     if (ask.length > 0) try {
       if (!(await isOff($))) {
@@ -299,11 +302,13 @@ export const register: Register = on => {
 
   // Claude reaching for a held server by its skill or by searching for its tools brings it in, whatever Jev said.
   on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
+    await loaded($)
     for (const [s, h] of Object.entries(HOLD)) if (h.skills.some(n => e.skill === n || e.skill.endsWith(`:${n}`))) await bring($, s).catch(() => undefined)
     return next(e)
   })
 
   on('tool.call', { tool: 'ToolSearch' }, async ($, e, next) => {
+    await loaded($)
     for (const s of Object.keys(HOLD)) if (new RegExp(`(^|[^A-Za-z0-9])${s}(?![A-Za-z0-9])`, 'i').test(e.query)) await bring($, s).catch(() => undefined)
     return next(e)
   })
@@ -316,6 +321,7 @@ export const register: Register = on => {
 
   on('prompt.attachment', async ($, e, next) => {
     if (!['skill_listing', 'deferred_tools_delta', 'mcp_instructions_delta'].includes(e.type)) return next(e)
+    await loaded($)
     const key = `${e.agentId === undefined ? '' : 'agent '}${e.type}\n${e.text}`
     let text = answers.get(key)
     if (text === undefined) {

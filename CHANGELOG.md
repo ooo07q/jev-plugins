@@ -2,6 +2,13 @@
 
 格式依照 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依照 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [0.3.0] - 2026-12-14
+
+### 變更
+- repo 和外掛市集改名為 `jev-plugins`。已經裝過的人要重新加入市集：`/plugin marketplace add ooo07q/jev-plugins`，再安裝 `model-auto-switch@jev-plugins`、`jev-tools-filter@jev-plugins`。
+- jev-tools-filter 0.2.14：平常不啟動的工具伺服器（`HOLD`）改寫在各自電腦的 `~/.claude/jev-tools-filter/hold.json`，程式裡預設為空。
+- model-auto-switch 0.2.2：只改註解，行為不變。
+
 ## [0.2.2] - 2026-12-14
 
 ### 移除
@@ -53,7 +60,8 @@
 - jev-tools-filter：Jev 判斷每句話用得到的技能和工具，其餘收起來。讀對話紀錄、兩步判斷；不分長短，訊息都先精簡再送。
 - llm-wiki 範本：四個指令、`CLAUDE.md`、`wiki.py`、`jev.py`、頁面範本。文章資料夾可用 `raw/essays/` 或 `raw/作品/`；概念頁的中文名稱檢查跟著 `CLAUDE.md` 的規則開關。
 
-[0.2.2]: https://github.com/ooo07q/tools/releases/tag/v0.2.2
-[0.2.1]: https://github.com/ooo07q/tools/releases/tag/v0.2.1
-[0.2.0]: https://github.com/ooo07q/tools/releases/tag/v0.2.0
-[0.1.0]: https://github.com/ooo07q/tools/releases/tag/v0.1.0
+[0.3.0]: https://github.com/ooo07q/jev-plugins/releases/tag/v0.3.0
+[0.2.2]: https://github.com/ooo07q/jev-plugins/releases/tag/v0.2.2
+[0.2.1]: https://github.com/ooo07q/jev-plugins/releases/tag/v0.2.1
+[0.2.0]: https://github.com/ooo07q/jev-plugins/releases/tag/v0.2.0
+[0.1.0]: https://github.com/ooo07q/jev-plugins/releases/tag/v0.1.0

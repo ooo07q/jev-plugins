@@ -13,7 +13,7 @@ API_URL = "https://api.typesafe.ai/v1/systemone"
 
 MODELS = ["haiku", "sonnet", "opus", "fable"]  # cheapest first
 EFFORTS = ["low", "medium", "high"]
-DEFAULT = ("opus", "medium")                  # the user's default; also the no-verdict answer
+DEFAULT = ("opus", "medium")                  # the default; also the no-verdict answer
 # The rows never pick a model above this one by difficulty, risk or "best": fable has
 # one row of its own (an open problem that also needs analytical thinking) and one
 # effort. Measured 2026-12-03 on 8 hard cases x 3: fable high scored the same as fable

@@ -343,7 +343,7 @@ def decide(answers: dict) -> Tuple[str, str, List[str]]:
         if care == "quick" and risk == 0:
             e = 0; why.append("asks for quick -> low effort")
     if Q.MODELS[m] == "fable":
-        # User's rule (2026-12-10): fable runs above medium only when the person names
+        # Fable runs above medium only when the person names
         # both Fable and the effort ("fable, high effort"). A named high effort without
         # Fable, "best" and care words (嚴格, 仔細, 深入思考) keep fable at medium. A named
         # low or medium effort still wins. A session the person set to fable / high
@@ -397,7 +397,7 @@ def plan(r: dict, current: str, ctx: Optional[int]) -> dict:
     p = {"verdict": (model, effort), "ctx": ctx, "needs_session": needs}
     idx = Q.MODELS.index
     # Work done here in a fable session runs at most at medium unless the person named
-    # both Fable and high effort (user's rule, 2026-12-10). Medium injects nothing, so a
+    # both Fable and high effort. Medium injects nothing, so a
     # session the person set to fable / high keeps its own effort.
     both_named = (choice(r["answers"], "model_requested") == "fable"
                   and choice(r["answers"], "effort_requested") == "high")
@@ -410,7 +410,7 @@ def plan(r: dict, current: str, ctx: Optional[int]) -> dict:
         if needs:
             # Includes fable for an open problem that leans on this conversation: measured
             # 2026-12-03, opus high here (it has the conversation) beat a fable subagent reading
-            # Jev-picked context 5:3 at about 1/7 the cost, so it stays (user chose this, 2026-12-04).
+            # Jev-picked context 5:3 at about 1/7 the cost, so it stays.
             # context.py (carry_context) is kept but no longer reached.
             p.update(mode="in_place", model=current, effort="high",
                      why="stronger model advised, but the work needs this session")

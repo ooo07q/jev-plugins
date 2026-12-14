@@ -240,7 +240,7 @@ def pick(d):
     # a Choice splits its probability when several are needed: every option close to the top one is re-asked on its own,
     # as in the cookbook's second call; how many depends on the request, not on a fixed number
     ranked = sorted(items, key=lambda x: -float(pr.get(x["id"], 0)))
-    top = [x for x in ranked if float(pr.get(x["id"], 0)) >= FLOOR]   # no count cap: relevance alone decides (the user, 2026-12-09)
+    top = [x for x in ranked if float(pr.get(x["id"], 0)) >= FLOOR]   # no count cap: relevance alone decides
     scores = {x["id"]: 0.0 for x in items}
     if top:
         got2 = ask(state, {"i%d" % n: question(x) for n, x in enumerate(top)})

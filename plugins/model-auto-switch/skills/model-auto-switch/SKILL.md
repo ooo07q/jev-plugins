@@ -19,7 +19,7 @@ description: >
    (Scores), work_volume (Score), care, model_requested, effort_requested (Choices), security,
    needs_this_session, open_problem, ambiguity (Nouls).
 3. **Code** (`decide()` in route.py) picks one of 10: haiku / sonnet / opus × low / medium / high,
-   or **fable / medium** (fable / high only when the person names Fable and high effort, 2026-12-10).
+   or **fable / medium** (fable / high only when the person names Fable and high effort).
    Default and no-verdict answer: **opus / medium**. Each Score reads as the lowest level that
    covers 70% of its probability, so an unsure Jev leans stronger, never cheaper.
 4. **Where it runs** (`plan()`): a stronger model → subagent; a cheaper model → subagent only if
@@ -45,8 +45,7 @@ no named options, "something feels wrong and I can't say what") **and** difficul
 analytical or expert. Hard, long or risky work with a recognisable finish (a subtle bug, a proof,
 a trade-off between named options) stays on opus. "Best" (the most careful work, the strongest
 model) also goes to fable / medium. A named Fable wins like any named model. **Fable never runs above
-medium unless the person names both Fable and the effort** ("用 fable high effort…"; since
-2026-12-10, user's rule): a named high effort alone, "best", and care words (嚴格、仔細、徹底、認真、
+medium unless the person names both Fable and the effort** ("fable, high effort…"): a named high effort alone, "best", and care words (嚴格、仔細、徹底、認真、
 嚴謹, 深入思考) all stay at fable / medium; a named low or medium effort still wins. Care words are
 `care`, not `effort_requested` (the question says so). For opus / sonnet / haiku a named effort still
 wins (深入思考 / high effort → high). A session the person set to fable / high gets no line for
@@ -63,7 +62,7 @@ work does not need the session and delegating is cheaper.
 ## Commands
 
 ```bash
-S=<this skill's folder>/scripts      # e.g. ~/.claude/plugins/cache/tools/model-auto-switch/<version>/skills/model-auto-switch/scripts
+S=<this skill's folder>/scripts      # e.g. ~/.claude/plugins/cache/jev-plugins/model-auto-switch/<version>/skills/model-auto-switch/scripts
 python3 $S/route.py --explain "prompt"     # verdict, reasons, answers, tokens, ms
 python3 $S/route.py --json "prompt"        # plus the exact state sent
 python3 $S/route.py off | on | status      # kill switch

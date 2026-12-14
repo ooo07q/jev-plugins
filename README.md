@@ -1,4 +1,4 @@
-# tools
+# jev-plugins
 
 [English](README.en.md)
 
@@ -16,12 +16,12 @@ Jev 是 [TypeSafe](https://typesafe.ai) 的判斷模型。金鑰放在環境變�
 在 Claude Code 裡輸入：
 
 ```
-/plugin marketplace add ooo07q/tools
-/plugin install model-auto-switch@tools
-/plugin install jev-tools-filter@tools
+/plugin marketplace add ooo07q/jev-plugins
+/plugin install model-auto-switch@jev-plugins
+/plugin install jev-tools-filter@jev-plugins
 ```
 
-只裝需要的就好，開新對話後生效。已經裝過的話，先跑 `/plugin marketplace update tools` 再更新外掛。
+只裝需要的就好，開新對話後生效。已經裝過的話，先跑 `/plugin marketplace update jev-plugins` 再更新外掛。
 
 ## model-auto-switch
 
@@ -56,6 +56,8 @@ Claude Code 每次對話都會把所有技能和工具的說明放進 context。
 - 4 句話的對話，費用從 0.26 美元降到 0.13–0.15 美元。
 - 31 句測試句，該帶回的 17 個技能全部找到。
 - Jev 每句約用 9,000 token，約 1 秒。
+
+工具很多、平常用不到的工具伺服器，可以寫進 `~/.claude/jev-tools-filter/hold.json`，讓它平常不啟動，Jev 判斷用得到時才連上。格式寫在 `hooks/register.ts` 開頭。
 
 關掉：`touch ~/.claude/jev-tools-filter/off`，下次開對話起生效。細節見 [SKILL.md](plugins/jev-tools-filter/skills/jev-tools-filter/SKILL.md)。
 

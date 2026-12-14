@@ -12,10 +12,10 @@ Per session, with no shared settings changed:
 1. Six large built-in tools (Artifact, Workflow, ScheduleWakeup, ReportFindings, SendFeedback, ListAgents) load through ToolSearch instead of up front.
 2. Before the first reply Jev judges every skill against the request. Where Jev leans to "used" (0.5 or more) a skill keeps its description; between 0.2 and 0.5 it gets one line (what it is and when to use it); below that only its name. Every skill can still be called.
 3. A tool server with 20 or more tools is reduced to one searchable line unless Jev scores it 0.2 or more.
-   A server listed in `HOLD` (`hooks/register.ts`; now `rea`) is not started at all: no process, tool names or instructions. It is connected when Jev scores a prompt or a subagent's task 0.2 or more for it, when its skill is called or typed, or when ToolSearch asks for it; then it stays for the session (a resumed session gets it at its start). Its instructions block follows the same verdict as its tool names.
+   A server listed in `~/.claude/jev-tools-filter/hold.json` (format at the top of `hooks/register.ts`; none by default) is not started at all: no process, tool names or instructions. It is connected when Jev scores a prompt or a subagent's task 0.2 or more for it, when its skill is called or typed, or when ToolSearch asks for it; then it stays for the session (a resumed session gets it at its start). Its instructions block follows the same verdict as its tool names.
 4. On each later prompt Jev judges only what is hidden and adds what that prompt needs. What was already sent is never changed, so the prompt cache stays valid.
 5. A capability the prompt names is always shown.
-6. If Jev fails on a prompt, that turn changes nothing: what is shown stays shown, what is hidden stays hidden (a held server stays off), and Jev is not asked again until the next prompt, which is judged as usual (the user, 2026-12-10). On the first prompt, with nothing judged yet, the rule with no Jev applies: skills by name only, servers of 20 or more tools one line. A subagent started in that turn gets the same hidden set, and a held server only when its task names it.
+6. If Jev fails on a prompt, that turn changes nothing: what is shown stays shown, what is hidden stays hidden (a held server stays off), and Jev is not asked again until the next prompt, which is judged as usual. On the first prompt, with nothing judged yet, the rule with no Jev applies: skills by name only, servers of 20 or more tools one line. A subagent started in that turn gets the same hidden set, and a held server only when its task names it.
 
 How Jev judges (`scripts/judge.py`):
 
@@ -33,7 +33,7 @@ tail -5 ~/.claude/jev-tools-filter/log.jsonl   # names, scores used, tokens, ms;
 
 ## Tuning
 
-After a change, raise `version` in `.claude-plugin/plugin.json`, run `claude plugin marketplace update tools` and `claude plugin update jev-tools-filter@tools`, then `/reload-plugins` or a new session.
+After a change, raise `version` in `.claude-plugin/plugin.json`, run `claude plugin marketplace update jev-plugins` and `claude plugin update jev-tools-filter@jev-plugins`, then `/reload-plugins` or a new session.
 
 Testing a Jev failure without touching the key: `JEV_TOOLS_FILTER_TEST=down` (fails at once), `slow` (outlasts the hook's 4 s) or a file path (down while that file exists) in the environment of a test `claude -p`; nothing is sent to Jev.
 
