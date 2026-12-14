@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-兩個 Claude Code 外掛：一個依每句話的難度挑模型，一個把這句話用不到的技能和工具先收起來，兩個都靠 Jev 判斷。另外附三個子代理，複製進 `~/.claude` 就能用。
+兩個 Claude Code 外掛：一個依每句話的難度挑模型，一個把這句話用不到的技能和工具先收起來，兩個都靠 Jev 判斷。
 
 | 外掛 | 做什麼 | 需要 |
 |---|---|---|
@@ -58,27 +58,6 @@ Claude Code 每次對話都會把所有技能和工具的說明放進 context。
 - Jev 每句約用 9,000 token，約 1 秒。
 
 關掉：`touch ~/.claude/jev-tools-filter/off`，下次開對話起生效。細節見 [SKILL.md](plugins/jev-tools-filter/skills/jev-tools-filter/SKILL.md)。
-
-## experts（不是外掛，複製使用）
-
-三個子代理，和一個讓其中兩個只能讀、不能改檔的 hook：
-
-| 子代理 | 做什麼 | 模型 |
-|---|---|---|
-| **researcher** | 查網路、讀文件和原始碼，回答一個具體問題，附來源。唯讀 | sonnet |
-| **reviewer** | 審查一份改動的正確性、風險和缺漏，可以跑測試和型別檢查。唯讀 | sonnet |
-| **writer** | 撰寫或改寫指定的文字檔，不碰程式碼 | haiku |
-
-`hooks/read_only_bash.py` 只放行讀取和搜尋指令（reviewer 另外放行常見的測試和型別檢查），放行的指令再丟進 macOS 的 `sandbox-exec` 跑，寫不到暫存資料夾以外的地方。只支援 macOS。
-
-外掛裡的子代理不能帶 hook（[官方文件](https://code.claude.com/docs/en/sub-agents)），所以這組不做成外掛，要自己複製：
-
-```
-cp experts/agents/*.md ~/.claude/agents/
-mkdir -p ~/.claude/hooks && cp experts/hooks/read_only_bash.py ~/.claude/hooks/
-```
-
-開新對話後，主代理就能用 `Agent` 叫它們。
 
 ## 授權
 

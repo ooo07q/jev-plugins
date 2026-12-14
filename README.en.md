@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-Two Claude Code plugins: one picks the model for each prompt by how hard it is, the other folds away the skills and tools a prompt does not need. Both ask Jev. Plus three subagents you copy into `~/.claude`.
+Two Claude Code plugins: one picks the model for each prompt by how hard it is, the other folds away the skills and tools a prompt does not need. Both ask Jev.
 
 | Plugin | What it does | Needs |
 |---|---|---|
@@ -58,27 +58,6 @@ Measured on the author's setup (about 60 skills; yours will differ):
 - Jev: about 9,000 tokens and about 1 s a prompt.
 
 Turn it off: `touch ~/.claude/jev-tools-filter/off` (from the next session on). Details in [SKILL.md](plugins/jev-tools-filter/skills/jev-tools-filter/SKILL.md).
-
-## experts (not a plugin: copy them in)
-
-Three subagents, and a hook that keeps two of them from changing files:
-
-| Subagent | What it does | Model |
-|---|---|---|
-| **researcher** | Searches the web, docs and source to answer one question, with sources. Read-only | sonnet |
-| **reviewer** | Reviews a change for correctness, risk and gaps; may run tests and type checks. Read-only | sonnet |
-| **writer** | Writes or rewrites the text files it is given; never touches code | haiku |
-
-`hooks/read_only_bash.py` lets through only read and search commands (plus common test and type-check runners for reviewer), and runs what it lets through inside macOS `sandbox-exec`, which cannot write outside the temp folders. macOS only.
-
-Subagents shipped in a plugin cannot carry hooks ([docs](https://code.claude.com/docs/en/sub-agents)), so these are copied in by hand:
-
-```
-cp experts/agents/*.md ~/.claude/agents/
-mkdir -p ~/.claude/hooks && cp experts/hooks/read_only_bash.py ~/.claude/hooks/
-```
-
-In a new session the main agent can call them with `Agent`.
 
 ## License
 
