@@ -33,7 +33,7 @@ tail -5 ~/.claude/jev-tools-filter/log.jsonl   # names, scores used, tokens, ms;
 
 ## Tuning
 
-After a change, raise `version` in `.claude-plugin/plugin.json`, run `claude plugin marketplace update claude-tools` and `claude plugin update jev-tools-filter@claude-tools`, then `/reload-plugins` or a new session.
+After a change, raise `version` in `.claude-plugin/plugin.json`, run `claude plugin marketplace update tools` and `claude plugin update jev-tools-filter@tools`, then `/reload-plugins` or a new session.
 
 Testing a Jev failure without touching the key: `JEV_TOOLS_FILTER_TEST=down` (fails at once), `slow` (outlasts the hook's 4 s) or a file path (down while that file exists) in the environment of a test `claude -p`; nothing is sent to Jev.
 

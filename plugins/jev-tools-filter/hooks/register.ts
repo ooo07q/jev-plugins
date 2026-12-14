@@ -82,10 +82,18 @@ async function bring($: any, server: string): Promise<void> {
   await $.mcp.connect(server).catch(() => undefined)
 }
 
+// macOS and Linux: the system Python (/usr/bin/python3), so a pyenv or conda Python on PATH is never picked up.
+// Windows has no /usr/bin: the `python` on PATH.
+let py: string | undefined
+async function python($: any): Promise<string> {
+  py ??= (await $.env.get('OS')) === 'Windows_NT' ? 'python' : '/usr/bin/python3'
+  return py
+}
+
 async function judge($: any, items: Item[], where: string, request = pool.request): Promise<Verdict | undefined> {
   if (pool.off || !request || items.length === 0 || down === turn) return undefined
   try {
-    const ran = await $.process.run(['/usr/bin/python3', `${$.plugin.root}/scripts/judge.py`, where, await $.session.id()], {
+    const ran = await $.process.run([await python($), `${$.plugin.root}/scripts/judge.py`, where, await $.session.id()], {
       timeoutMs: 4000, // up to three Jev requests (the Choice, the yes/no, the comparison); 4 s a wait, 8 s at most before the first reply (the user, 2026-12-10: was 12, 24 s when Jev hung; real calls: median 1 s, slowest seen 2.8 s)
       stdin: JSON.stringify({ request, recent: pool.recent, reply: pool.reply, cwd: await $.session.cwd(), items: items.map(i => ({ id: i.id, text: i.text, at: i.at })) }),
     })

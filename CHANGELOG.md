@@ -2,6 +2,14 @@
 
 格式依照 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依照 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [0.2.1] - 2026-12-14
+
+### 變更
+- repo 改名為 `tools`，外掛市集名稱也改成 `tools`。已經裝過的人要重新加入市集：`/plugin marketplace add ooo07q/tools`，再安裝 `model-auto-switch@tools`、`jev-tools-filter@tools`。
+- 兩個外掛呼叫 Python 的方式：macOS 和 Linux 用系統內建的 `/usr/bin/python3`，Windows 用 PATH 上的 `python`。model-auto-switch 0.2.1、jev-tools-filter 0.2.13。
+- model-auto-switch 的 hook 逾時改為 25 秒，等待時顯示「Jev is sizing up the request…」。
+- jev-tools-filter 在同一個 repo 裡也找得到 model-auto-switch 的 `route.py`。
+
 ## [0.2.0] - 2026-12-14
 
 ### model-auto-switch 0.2.0
@@ -40,5 +48,6 @@
 - jev-tools-filter：Jev 判斷每句話用得到的技能和工具，其餘收起來。讀對話紀錄、兩步判斷；不分長短，訊息都先精簡再送。
 - llm-wiki 範本：四個指令、`CLAUDE.md`、`wiki.py`、`jev.py`、頁面範本。文章資料夾可用 `raw/essays/` 或 `raw/作品/`；概念頁的中文名稱檢查跟著 `CLAUDE.md` 的規則開關。
 
+[0.2.1]: https://github.com/ooo07q/tools/releases/tag/v0.2.1
 [0.2.0]: https://github.com/ooo07q/tools/releases/tag/v0.2.0
 [0.1.0]: https://github.com/ooo07q/tools/releases/tag/v0.1.0

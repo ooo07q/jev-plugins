@@ -17,11 +17,11 @@ In Claude Code:
 
 ```
 /plugin marketplace add ooo07q/tools
-/plugin install model-auto-switch@claude-tools
-/plugin install jev-tools-filter@claude-tools
+/plugin install model-auto-switch@tools
+/plugin install jev-tools-filter@tools
 ```
 
-Install only what you need; it takes effect in the next new session. Already installed? Run `/plugin marketplace update claude-tools` first, then update the plugins.
+Install only what you need; it takes effect in the next new session. Already installed? Run `/plugin marketplace update tools` first, then update the plugins.
 
 ## model-auto-switch
 

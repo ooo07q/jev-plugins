@@ -38,7 +38,8 @@ def cut(t, n):
 def build_state(d):
     """model-auto-switch's own state: recent prompts and the last reply come from the transcript, so a resumed session has them."""
     import glob
-    found_route = [p for p in [os.path.expanduser("~/.claude/skills/model-auto-switch/scripts")]
+    sibling = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../model-auto-switch/skills/model-auto-switch/scripts")
+    found_route = [p for p in [os.path.expanduser("~/.claude/skills/model-auto-switch/scripts"), sibling]
                    + sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/*/model-auto-switch/*/skills/model-auto-switch/scripts")))[::-1]
                    if os.path.exists(os.path.join(p, "route.py"))]
     if not found_route:                                  # model-auto-switch not installed: the request and what the caller sent

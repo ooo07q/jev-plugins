@@ -63,7 +63,7 @@ work does not need the session and delegating is cheaper.
 ## Commands
 
 ```bash
-S=<this skill's folder>/scripts      # e.g. ~/.claude/plugins/cache/claude-tools/model-auto-switch/<version>/skills/model-auto-switch/scripts
+S=<this skill's folder>/scripts      # e.g. ~/.claude/plugins/cache/tools/model-auto-switch/<version>/skills/model-auto-switch/scripts
 python3 $S/route.py --explain "prompt"     # verdict, reasons, answers, tokens, ms
 python3 $S/route.py --json "prompt"        # plus the exact state sent
 python3 $S/route.py off | on | status      # kill switch

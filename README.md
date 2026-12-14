@@ -17,11 +17,11 @@ Jev 是 [TypeSafe](https://typesafe.ai) 的判斷模型。金鑰放在環境變�
 
 ```
 /plugin marketplace add ooo07q/tools
-/plugin install model-auto-switch@claude-tools
-/plugin install jev-tools-filter@claude-tools
+/plugin install model-auto-switch@tools
+/plugin install jev-tools-filter@tools
 ```
 
-只裝需要的就好，開新對話後生效。已經裝過的話，先跑 `/plugin marketplace update claude-tools` 再更新外掛。
+只裝需要的就好，開新對話後生效。已經裝過的話，先跑 `/plugin marketplace update tools` 再更新外掛。
 
 ## model-auto-switch
 
