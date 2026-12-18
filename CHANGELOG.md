@@ -2,6 +2,11 @@
 
 格式依照 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依照 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [Unreleased]
+
+### 修正
+- jev-tools-filter：找 model-auto-switch 的 `route.py` 時，先用 Claude Code 記錄的已安裝版本，其次是 repo 裡的旁邊那份，最後才是 cache 裡版本號最大的那份。原本在 cache 裡照字串排序，同時有舊市集的副本時會選到舊版。
+
 ## [0.3.1] - 2026-12-18
 
 ### 修正

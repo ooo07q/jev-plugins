@@ -35,16 +35,39 @@ def cut(t, n):
     return t if len(t) <= n else t[: n // 2] + "\n[…]\n" + t[-(n // 2):]
 
 
+def route_dir(home=None):
+    """Folder of the route.py Claude Code runs: the installed model-auto-switch, else the one next to this
+    plugin in the repo (--plugin-dir), else the highest cached version. None when it is not installed."""
+    import glob
+    home = home or os.path.expanduser("~")
+    sub = os.path.join("skills", "model-auto-switch", "scripts")
+    has = lambda p: os.path.exists(os.path.join(p, "route.py"))
+    try:
+        with open(os.path.join(home, ".claude", "plugins", "installed_plugins.json"), encoding="utf-8") as f:
+            plugins = json.load(f).get("plugins", {})
+        for name, installs in plugins.items():
+            if name.split("@")[0] == "model-auto-switch":
+                for install in installs:
+                    p = os.path.join(install.get("installPath", ""), sub)
+                    if has(p):
+                        return p
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    sibling = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "model-auto-switch", sub))
+    if has(sibling):
+        return sibling
+    cached = [p for p in glob.glob(os.path.join(home, ".claude", "plugins", "cache", "*", "model-auto-switch", "*", sub)) if has(p)]
+    version = lambda p: [int(x) if x.isdigit() else -1 for x in os.path.basename(p.split(os.sep + sub)[0]).split(".")]
+    return max(cached, key=version) if cached else None
+
+
 def build_state(d):
     """model-auto-switch's own state: recent prompts and the last reply come from the transcript, so a resumed session has them."""
     import glob
-    sibling = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../model-auto-switch/skills/model-auto-switch/scripts")
-    found_route = [p for p in [os.path.expanduser("~/.claude/skills/model-auto-switch/scripts"), sibling]
-                   + sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/*/model-auto-switch/*/skills/model-auto-switch/scripts")))[::-1]
-                   if os.path.exists(os.path.join(p, "route.py"))]
+    found_route = route_dir()
     if not found_route:                                  # model-auto-switch not installed: the request and what the caller sent
         return build_state_own(d)
-    sys.path.insert(0, found_route[0])
+    sys.path.insert(0, found_route)
     import route
     sid = (sys.argv + ["", "", ""])[2]
     found = glob.glob(os.path.expanduser("~/.claude/projects/*/%s.jsonl" % sid)) if sid else []
