@@ -9,7 +9,8 @@ The hook adds context only when the verdict differs from the session:
   another model  -> "jev-<model>-<effort>: delegate to a subagent"
   same model, another effort -> "jev-<model>-<effort>: invoke skill jev-effort-<effort>"
   the session's own model at medium effort -> nothing.
-Models: haiku / sonnet / opus x low / medium / high, and fable / medium for open problems.
+Models: haiku / sonnet / opus x low / medium / high, and fable: fable / medium for open
+problems and for "best", fable / high only when the person names both Fable and high effort.
 Python 3.9, stdlib only. Wording and thresholds live in questions.py.
 """
 import json
@@ -24,7 +25,6 @@ from typing import List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import questions as Q  # noqa: E402
-import context as CTX  # noqa: E402
 
 HOME_DIR = os.path.expanduser("~/.claude/model-auto-switch")
 LOG_PATH = os.path.join(HOME_DIR, "log.jsonl")
@@ -98,53 +98,6 @@ def read_transcript(path: Optional[str]):
             if t:
                 reply = t
     return prompts, reply, model
-
-
-def write_excerpt(path: Optional[str], session: Optional[str], request: str,
-                  entries=None) -> Optional[str]:
-    """The recent conversation, verbatim, in a file a subagent can read: the
-    person's messages and the assistant's replies (no tool output), newest kept
-    when it does not all fit. Returns the file's path, or None."""
-    if entries is None:
-        if not path or not os.path.exists(path):
-            return None
-        entries = _tail_entries(path, Q.EXCERPT_TAIL_BYTES)
-    turns = []
-    for e in entries:
-        if e.get("isSidechain") or e.get("isMeta"):
-            continue
-        msg = e.get("message") or {}
-        t = _text_of(msg.get("content")).strip()
-        if not t:
-            continue
-        if e.get("type") == "user":
-            if any(m in t[:400] for m in AUTOMATED) or t.startswith("[Request interrupted"):
-                continue
-            summary = t.startswith("This session is being continued")
-            cap = Q.EXCERPT_SUMMARY_CHARS if summary else Q.EXCERPT_USER_CHARS
-            turns.append(("Earlier part of the conversation, summarised" if summary else "Person", t[:cap]))
-        elif e.get("type") == "assistant":
-            if turns and turns[-1][0] == "Assistant":   # text between tool calls: one reply
-                turns[-1] = ("Assistant", (turns[-1][1] + "\n\n" + t)[-Q.EXCERPT_REPLY_CHARS:])
-            else:
-                turns.append(("Assistant", t[-Q.EXCERPT_REPLY_CHARS:]))
-    if turns and turns[-1][0] == "Person" and turns[-1][1].strip()[:200] == request.strip()[:200]:
-        turns.pop()                                      # the request itself goes in the brief
-    kept, total = [], 0
-    for who, t in reversed(turns):
-        if total + len(t) > Q.EXCERPT_CHARS and kept:
-            break
-        kept.append((who, t)); total += len(t)
-    if not kept:
-        return None
-    body = ("# Conversation so far (verbatim, oldest first; tool output left out)\n\n"
-            + "\n\n".join("## %s\n\n%s" % (w, redact(t)) for w, t in reversed(kept)) + "\n")
-    d = os.path.join(HOME_DIR, "context")
-    os.makedirs(d, exist_ok=True)
-    out = os.path.join(d, "%s.md" % re.sub(r"[^A-Za-z0-9_-]", "", session or "session")[:64])
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(body)
-    return out
 
 
 def session_context(path: Optional[str]) -> Optional[int]:
@@ -408,10 +361,8 @@ def plan(r: dict, current: str, ctx: Optional[int]) -> dict:
         p.update(mode="in_place", model=current, effort=effort, why="same model")
     elif Q.MODELS.index(model) > Q.MODELS.index(current):
         if needs:
-            # Includes fable for an open problem that leans on this conversation: measured
-            # 2026-12-03, opus high here (it has the conversation) beat a fable subagent reading
-            # Jev-picked context 5:3 at about 1/7 the cost, so it stays.
-            # context.py (carry_context) is kept but no longer reached.
+            # Fable verdicts included: here the work has the whole conversation, which a
+            # subagent's brief cannot carry.
             p.update(mode="in_place", model=current, effort="high",
                      why="stronger model advised, but the work needs this session")
         else:
@@ -496,7 +447,7 @@ def hook() -> int:
              "prompt": prompt[:300], "session_model": current}
     try:
         r = route(prompt, prompts, reply, data.get("cwd"))
-    except Exception as e:  # no verdict is never a cheaper model
+    except Exception as e:  # no verdict: keep the session model at medium effort
         entry["error"] = str(e)[:200]
         log(entry)
         print(json.dumps({"systemMessage": "Jev: 無判斷（%s），維持 %s / %s" % (str(e)[:80], current, Q.DEFAULT[1])},
@@ -513,54 +464,7 @@ def hook() -> int:
     log(entry)
 
     lines = []
-    if p["mode"] == "delegate" and p.get("carry_context"):
-        info = ex = None
-        try:    # Jev picks, from the whole session, the turns that bear on this request
-            info = CTX.build(data.get("transcript_path"), prompt, data.get("session_id"),
-                             ask_jev, redact, os.path.join(HOME_DIR, "context"))
-        except Exception as e:
-            entry["context_error"] = str(e)[:120]
-        if info:
-            entry["context"] = {k: v for k, v in info.items() if k != "paths"}
-            log(entry)
-            carry = ("Jev picked, from this whole session, the %d turns that bear on the request "
-                     "and saved them word for word (%d characters%s) in: %s. Tell it to read "
-                     "%s first%s, to treat what the person said there as settled, and that "
-                     "later turns override earlier ones. Your brief adds the request verbatim "
-                     "and only what those files cannot hold: the state of the work right now, "
-                     "file paths to look at, what a picture in this message shows, answer "
-                     "language." % (info["turns"], info["chars"],
-                                    ", %d pictures beside them" % info["images"] if info["images"] else "",
-                                    ", ".join(info["paths"]),
-                                    "all of them" if len(info["paths"]) > 1 else "it",
-                                    " and to open the pictures they list" if info["images"] else ""))
-        else:
-            try:
-                ex = write_excerpt(data.get("transcript_path"), data.get("session_id"), prompt)
-            except Exception:
-                ex = None
-        if info:
-            pass
-        elif ex:
-            carry = ("The recent conversation is saved word for word at %s: tell it to read "
-                     "that file first and to treat what the person said there as settled. "
-                     "Your brief adds the request verbatim and what the file cannot show: "
-                     "what images or screens showed, the current state of the work, file "
-                     "paths, standing rules, anything from before the file starts, answer "
-                     "language." % ex)
-        else:
-            carry = ("It sees nothing of this conversation, so the brief must carry all of it "
-                     "that bears on the request: the request verbatim, the person's own "
-                     "earlier words on the subject (quoted), what was decided, tried and "
-                     "rejected, standing rules and constraints, the current state, file "
-                     "paths, answer language.")
-        lines.append("%s: delegate this request to a subagent: Agent(subagent_type "
-                     "general-purpose, model %s, effort %s). %s Tell it to list any question "
-                     "only the person can answer instead of guessing. Relay its reply as is, "
-                     "with those questions; when the person answers, continue the same "
-                     "subagent with SendMessage instead of starting a new one."
-                     % (tag, model, effort, carry))
-    elif p["mode"] == "delegate":
+    if p["mode"] == "delegate":
         lines.append("%s: delegate this request to a subagent: Agent(subagent_type "
                      "general-purpose, model %s, effort %s) with a self-contained brief (the "
                      "request verbatim, answer language, paths, constraints, what this "

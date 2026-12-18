@@ -12,9 +12,9 @@ KEY_FILE = os.path.expanduser("~/.config/typesafe/api_key")
 TIMEOUT_S = 3.5
 REQUEST_CHARS, RECENT, RECENT_CHARS, REPLY_CHARS, PROJECT_CHARS = 12_000, 2, 1_500, 1_500, 800
 ITEM_CHARS = 700          # of a description: what it is and when to use it come first
-FLOOR = 0.01              # re-asked after the Choice: every option Jev gives a real chance, however many that is (a quarter of the top
-                          # one was tried 2026-12-08: the Choice is peaked, tdd 0.09, code-review 0.02 and pr 0.01 under a 0.47, and three needed were lost)
-COMPARE_BY = 2.5          # seconds already spent after which the comparison is left out (the hook waits 4 in all, 2026-12-10)
+FLOOR = 0.01              # re-asked after the Choice: every option Jev gives a real chance, however many that is (the Choice is
+                          # peaked: a needed skill can score 0.01 under a 0.47, so a cut relative to the top one loses it)
+COMPARE_BY = 2.5          # seconds already spent after which the comparison is left out (the hook waits 4 in all)
 BATCH = 40                # items per request (a request holds 64k tokens)
 
 SECRETS = [
@@ -190,7 +190,7 @@ def context():
 
 
 def ask(state, questions):
-    test = os.environ.get("JEV_TOOLS_FILTER_TEST", "")   # tests only (2026-12-10): "down" fails at once, "slow" outlasts the hook's 4 s; nothing is sent
+    test = os.environ.get("JEV_TOOLS_FILTER_TEST", "")   # tests only: "down" fails at once, "slow" outlasts the hook's 4 s; nothing is sent
     if test.startswith("/"):                             # a path: down while that file exists (one turn of a running session)
         test = "down" if os.path.exists(test) else ""
     if test == "down":
@@ -215,12 +215,19 @@ def ask(state, questions):
     raise RuntimeError("Jev " + str(err))
 
 
+# A sentence ends at 。！？ (Chinese runs on without a space) or at .!? before a space; a dot inside a file name
+# (CLAUDE.md, route.py) or a version does not end it.
+FIRST = re.compile(r"^(.{20,200}?(?:[。！？]|[.!?](?=\s|$)))")
+WHEN = re.compile(r"((?:Use (?:this|it|when|whenever)|Also use when|Triggers? on|Make sure to use|[-–] When |使用時機|適用於|觸發詞)"
+                  r"(?:[^.。]|\.(?=\S)){10,260}[.。]?)")
+
+
 def brief(t):
     """The first sentence of what it does, and the sentence that says when to use it."""
     one = t.split("\n")[0]
-    m = re.match(r"^(.{20,200}?[.。!?！？])(\s|$)", one)
+    m = FIRST.match(one)
     first = m.group(1) if m else one[:200]
-    w = re.search(r"((Use (this|it|when|whenever)|Also use when|Triggers? on|Make sure to use|[-–] When )[^.。]{10,260}[.。]?)", t)
+    w = WHEN.search(t)
     return first + (" " + w.group(1).lstrip("-– ").strip() if w and w.group(1) not in first else "")
 
 
@@ -256,7 +263,7 @@ def pick(d):
             out["before"] = {x["id"]: scores[x["id"]] for x in passed}
             for x in passed:
                 if x["id"] not in kept:
-                    scores[x["id"]] = min(scores[x["id"]], LOSER)   # a one-line hint, not hidden: the comparison was wrong 2 of 31 times on real prompts (2026-12-09)
+                    scores[x["id"]] = min(scores[x["id"]], LOSER)   # a one-line hint, not hidden: the comparison sometimes picks the wrong winner
             tokens += tok3
             out["compare"] = win
         except Exception as e:
@@ -318,7 +325,7 @@ if __name__ == "__main__":
         print(json.dumps(out))
     except Exception as e:                       # no answer: the caller changes nothing this turn and asks again next prompt
         print(json.dumps({"error": str(e)[:200]}))
-        try:                                     # failures are logged too (2026-12-10): one line, the error's kind, no conversation
+        try:                                     # failures are logged too: one line, the error's kind, no conversation
             if os.environ.get("JEV_TOOLS_FILTER_LOG") != "off":
                 home = os.path.expanduser("~/.claude/jev-tools-filter")
                 os.makedirs(home, exist_ok=True)

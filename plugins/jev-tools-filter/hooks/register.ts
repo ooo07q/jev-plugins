@@ -20,8 +20,8 @@ type Verdict = { scores: Record<string, number>; briefs: Record<string, string> 
 
 const pool: Pool = { hidden: [], hinted: [], wanted: [], request: '', recent: [], reply: '', off: false }
 let loading: Promise<void> | undefined
-// Jev failed this turn: it is not asked again until the next prompt, and nothing hidden comes back (until 0.2.10 one
-// failure revealed every hidden item and the session never hid again)
+// Jev failed this turn: it is not asked again until the next prompt, and nothing hidden comes back (what was sent is
+// never changed, so a reveal would last the whole session)
 let turn = 0
 let down = -1
 const answers = new Map<string, string>() // a listing asked about twice gets the same words twice
@@ -168,7 +168,7 @@ async function listing($: any, text: string, agent: boolean): Promise<string> {
 }
 
 // Jev's server scores for the request at hand. The tool list and the instructions block arrive in either order, so both
-// read one verdict (a held server's instructions once stayed whole while its tool names were one line).
+// read one verdict, and a held server's instructions are hidden exactly when its tool names are.
 const serverScores = new Map<string, number>()
 async function scoreServers($: any, items: Item[]): Promise<Verdict | undefined> {
   const key = (i: Item) => `${pool.request}\n${i.id}`

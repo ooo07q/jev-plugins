@@ -14,34 +14,28 @@ API_URL = "https://api.typesafe.ai/v1/systemone"
 MODELS = ["haiku", "sonnet", "opus", "fable"]  # cheapest first
 EFFORTS = ["low", "medium", "high"]
 DEFAULT = ("opus", "medium")                  # the default; also the no-verdict answer
-# The rows never pick a model above this one by difficulty, risk or "best": fable has
-# one row of its own (an open problem that also needs analytical thinking) and one
-# effort. Measured 2026-12-03 on 8 hard cases x 3: fable high scored the same as fable
-# medium (99.4) for 36% more output, so the rows only ever choose medium for it.
+# Difficulty, scope, risk and security never raise the model above this one. Fable
+# comes only from a named Fable, care = "best", or its own row (an open problem that
+# also needs analytical thinking).
 TOP_BY_DIFFICULTY = "opus"
+# Fable's effort, unless the person names a lower one or names both Fable and high.
 FABLE_EFFORT = "medium"
 
 # A Score answer reads as the lowest level covering this much of Jev's
 # probability: settled answers read as their top level, unsure ones read
-# higher. User's rule: when unsure, safety and accuracy over cost.
+# higher: when unsure, safety and accuracy come before cost.
 COVER = 0.7
 # A Noul or Choice counts as "yes" from here.
 YES = 0.7
 
-# How much context goes into the state (characters). The user asked for the
-# full request, long pastes included; the cap only guards against runaway input.
+# How much context goes into the state (characters). The request goes in whole,
+# long pastes included; the cap only guards against runaway input.
 REQUEST_CHARS = 100_000
 RECENT_REQUESTS = 2
 RECENT_CHARS = 2_000
 LAST_REPLY_CHARS = 1_500
 PROJECT_CHARS = 1_500
 MAX_FILES = 8
-# The verbatim conversation file a fable subagent reads when the work leans on this session.
-EXCERPT_TAIL_BYTES = 40_000_000   # how far back in the transcript to look
-EXCERPT_CHARS = 40_000            # whole file; the newest turns are kept
-EXCERPT_USER_CHARS = 6_000        # one message of the person's
-EXCERPT_REPLY_CHARS = 4_000       # the end of one reply
-EXCERPT_SUMMARY_CHARS = 20_000    # a compaction summary
 
 # --- cost comparison: delegate to a cheaper model, or stay in this session? ---
 # $ per million tokens (claude-api skill, cached 2026-10-06). Cache write is not in

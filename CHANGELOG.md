@@ -2,6 +2,16 @@
 
 格式依照 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依照 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [0.3.1] - 2026-12-18
+
+### 修正
+- jev-tools-filter 0.2.15：技能描述的一行提示切得更準。中文句號後面不必加空格就能切出第一句；`CLAUDE.md` 這類檔名裡的點不再被當成句尾；認得中文的「使用時機」「適用於」「觸發詞」。
+- jev-tools-filter 0.2.15：SKILL.md 寫的比較步驟逾時改成實際的 2.5 秒。
+- model-auto-switch 0.2.3：SKILL.md 改成和程式一致：「best」會交給 fable / medium；需要目前對話的工作留在原地、改用 high；成本比較用 session 目前模型的價格。jev-effort 兩個技能的描述照實際注入的那一行寫。
+
+### 移除
+- model-auto-switch 0.2.3：用不到的對話轉交程式（`context.py` 和寫出對話摘錄的函式）。判斷結果不變。
+
 ## [0.3.0] - 2026-12-14
 
 ### 變更

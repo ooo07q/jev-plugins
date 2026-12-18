@@ -1,6 +1,6 @@
 ---
 name: jev-effort-low
-description: Router target. Invoke only when a model-auto-switch line says "invoke skill jev-effort-low".
+description: Router target. Invoke only when a jev-<model>-<effort> line says "invoke skill model-auto-switch:jev-effort-low".
 effort: low
 user-invocable: false
 ---
